@@ -20,14 +20,14 @@ jobs:
     runs-on: xcode-27
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      SOURCE: a554d55f5ca4169a7ad782163c5eeebc1d88a458
-      APP_VERSION: ${{ inputs.app-version || '2.1.96' }}
-      IOS_VERSION: ${{ inputs.ios-version || '2.1.1669' }}
+      SOURCE: 12a8b6107bcc175935ec388acafc1ab042c0a545
+      APP_VERSION: ${{ inputs.app-version || '2.1.98' }}
+      IOS_VERSION: ${{ inputs.ios-version || '2.1.1693' }}
     steps:
       - name: Check out release source
         uses: actions/checkout@v7
         with:
-          ref: a554d55f5ca4169a7ad782163c5eeebc1d88a458
+          ref: 12a8b6107bcc175935ec388acafc1ab042c0a545
           persist-credentials: false
       - name: Set up .NET
         uses: actions/setup-dotnet@v5
