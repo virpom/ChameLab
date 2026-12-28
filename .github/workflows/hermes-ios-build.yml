@@ -17,7 +17,7 @@ permissions:
 jobs:
   build-ios:
     name: Build unsigned iOS IPA
-    runs-on: xcode-27
+    runs-on: macos-26
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       SOURCE: 12a8b6107bcc175935ec388acafc1ab042c0a545
