@@ -1,0 +1,71 @@
+name: Hermes iOS IPA build
+on:
+  workflow_dispatch:
+    inputs:
+      app-version:
+        description: App version
+        required: true
+        type: string
+      ios-version:
+        description: iOS bundle version
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  build-ios:
+    name: Build unsigned iOS IPA
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      SOURCE: a554d55f5ca4169a7ad782163c5eeebc1d88a458
+      APP_VERSION: ${{ inputs.app-version }}
+      IOS_VERSION: ${{ inputs.ios-version }}
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v7
+        with:
+          ref: a554d55f5ca4169a7ad782163c5eeebc1d88a458
+          persist-credentials: false
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.101
+      - name: Check toolchain versions
+        run: |
+          dotnet --version
+          xcodebuild -version
+      - name: Install iOS workload
+        run: dotnet workload restore software/chamelab/ChameLab.iOS/ChameLab.iOS.csproj --version 11.0.101.1
+      - name: Build app
+        run: >
+          dotnet build software/chamelab/ChameLab.iOS/ChameLab.iOS.csproj
+          -c Release -r ios-arm64
+          -p:Version="$APP_VERSION"
+          -p:ApplicationDisplayVersion="$IOS_VERSION"
+          -p:ApplicationVersion="$IOS_VERSION"
+          -p:EnableCodeSigning=false
+      - name: Verify app version
+        run: |
+          app=$(echo software/chamelab/ChameLab.iOS/bin/Release/net11.0-ios/ios-arm64/*.app)
+          test -d "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")" = "$IOS_VERSION"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")" = "$IOS_VERSION"
+      - name: Package unsigned IPA for sideloading
+        run: |
+          app=$(echo software/chamelab/ChameLab.iOS/bin/Release/net11.0-ios/ios-arm64/*.app)
+          if [[ -d $app/Frameworks ]]; then
+            find "$app/Frameworks" \( -name '*.dylib' -o -name '*.framework' \) -prune -print0 | xargs -0 -r -n1 codesign --force --sign - --timestamp=none
+          fi
+          codesign --force --sign - --timestamp=none --entitlements software/chamelab/ChameLab.iOS/Entitlements.plist "$app"
+          codesign --verify --deep --strict "$app"
+          mkdir -p ipa/Payload
+          cp -R "$app" ipa/Payload/
+          (cd ipa && ditto -c -k --norsrc --keepParent Payload "$GITHUB_WORKSPACE/chamelab-2.1.96-ios.ipa")
+          unzip -l chamelab-2.1.96-ios.ipa | tail -1
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: chamelab-2.1.96-ios-ipa
+          path: chamelab-2.1.96-ios.ipa
+          if-no-files-found: error
