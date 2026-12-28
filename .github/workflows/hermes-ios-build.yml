@@ -1,5 +1,7 @@
 name: Hermes iOS IPA build
 on:
+  push:
+    branches: [hermes/build-ipa-v2.1.96]
   workflow_dispatch:
     inputs:
       app-version:
@@ -19,8 +21,8 @@ jobs:
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       SOURCE: a554d55f5ca4169a7ad782163c5eeebc1d88a458
-      APP_VERSION: ${{ inputs.app-version }}
-      IOS_VERSION: ${{ inputs.ios-version }}
+      APP_VERSION: ${{ inputs.app-version || '2.1.96' }}
+      IOS_VERSION: ${{ inputs.ios-version || '2.1.1669' }}
     steps:
       - name: Check out release source
         uses: actions/checkout@v7
